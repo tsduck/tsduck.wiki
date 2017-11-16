@@ -6,12 +6,6 @@ Please share your experience here. Useful articles include:
 - Technical details about standards which could be useful for others to implement plugins or enhance TSDuck.
 - Experience reports with DVB tuners or Dektec devices with TSDuck
 - Local tuning information (satellite, terrestrial) and links to sites which provide them.
+- Any other useful information for TSDuck users
 
-Miscellaneous links about TSDuck:
-
-- [Home page](https://tsduck.github.io/)
-- [Downloads](https://github.com/tsduck/tsduck/releases)
-- [User's guide](https://github.com/tsduck/tsduck/raw/master/doc/tsduck.pdf)
-- [Programmer's documentation](https://tsduck.github.io/doxy/html/)
-- [Source code repository](https://github.com/tsduck/tsduck)
-- [Bug report](https://github.com/tsduck/tsduck/issues)
+In the absence of discussion forum, this Wiki can also be used to ask questions or discuss topics. Please keep those discussion threads organised and well formatted. Specifically, use [GitHub markdown](https://guides.github.com/features/mastering-markdown/) to properly format commands and textual output from commands; the default proportional fonts are really a pain to read when analysing long command output.

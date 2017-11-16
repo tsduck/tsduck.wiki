@@ -5,8 +5,8 @@
 - - -
 [User's guide](https://github.com/tsduck/tsduck/raw/master/doc/tsduck.pdf)
 - - -
-[Programmer](https://tsduck.github.io/doxy/html/)
+[Programmer's guide](https://tsduck.github.io/doxy/html/)
 - - -
-[Source code repository](https://github.com/tsduck/tsduck)
+[Source code](https://github.com/tsduck/tsduck)
 - - -
 [Bug report](https://github.com/tsduck/tsduck/issues)

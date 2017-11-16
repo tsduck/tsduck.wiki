@@ -1,0 +1,1 @@
+_TSDuck is free and open source, available under the simplified BSD license_

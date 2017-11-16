@@ -1,4 +1,4 @@
-## Welcome to the TSDuck Wiki.
+### Welcome to the TSDuck Wiki.
 
 Please share your experience here. Useful articles include:
 

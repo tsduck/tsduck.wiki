@@ -1,4 +1,4 @@
-### [Home page](https://tsduck.github.io/)
+### [TSDuck Home](https://tsduck.github.io/)
 ***
 ### [Downloads](https://github.com/tsduck/tsduck/releases)
 ***

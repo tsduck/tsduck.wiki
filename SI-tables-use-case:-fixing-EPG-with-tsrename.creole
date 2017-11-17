@@ -1,0 +1,107 @@
+I ran into a provider that seems to be using incorrect Transport Stream ID and Original Network ID in the EIT tables. Although some receivers don't really have an issue with this (VLC, TSReader, Dreambox), I wasn't able to get EPG to work on any of my TVs (Samsung, LG, Hisense). TSDuck fixed the issue very easily.
+
+**Problem:**
+
+Running -P eit plugin, I could see the following output, indicating that there is EPG but not for the actual network (TS ID 1, ONID 1).
+
+Command:
+
+{{{tsp -I dektec -P eit -o eit.txt -O drop}}}
+
+Output:
+
+{{{
+Summary
+-------
+TS id:         1 (0x0001)
+Last UTC:      2017/11/17 09:44:23
+EITp/f actual: 2,058
+EITp/f other:  0
+EITs actual:   8,690
+EITs other:    0
+
+TS      Services  With EITp/f  With EITs  EPG days
+------  --------  -----------  ---------  --------
+Actual         9            0          0         0
+Other         12           12         12         7
+
+A/O  TS Id   Srv Id  Name               EITp/f  EITs  EPG days
+---  ------  ------  -----------------  ------  ----  --------
+Act  0x0001  0x0002  Channel-1          No      No           0
+Act  0x0001  0x0003  Channel-2          No      No           0
+Act  0x0001  0x0004  Channel-3          No      No           0
+Act  0x0001  0x0005  Channel-4          No      No           0
+Act  0x0001  0x0009  Channel-5          No      No           0
+Act  0x0001  0x0018  Channel-6          No      No           0
+Act  0x0001  0x0019  Channel-7          No      No           0
+Act  0x0001  0x001B  Channel-8          No      No           0
+Act  0x0001  0x0021  Channel-9          No      No           0
+Oth  0x0064  0x0001                     Yes     Yes          7
+Oth  0x0064  0x0002                     Yes     Yes          7
+Oth  0x0064  0x0003                     Yes     Yes          7
+Oth  0x0064  0x0004                     Yes     Yes          7
+Oth  0x0064  0x0005                     Yes     Yes          7
+Oth  0x0064  0x0006                     Yes     Yes          7
+Oth  0x0064  0x0007                     Yes     Yes          0
+Oth  0x0064  0x0008                     Yes     Yes          0
+Oth  0x0064  0x0009                     Yes     Yes          7
+Oth  0x0064  0x000A                     Yes     Yes          7
+Oth  0x0064  0x000B                     Yes     Yes          7
+Oth  0x0064  0x0321                     Yes     Yes          0
+
+}}}
+
+So EIT other contained a nice 7-day EPG, but nothing on the actual network. The problem is that this provider had no TS with ID 100, so I think this is clearly some mistake in the configuration on the provider's side. There was also no network ID 100 in the NIT.
+
+Adding -v to the tsp also indicated this error:
+
+{{{* eit: EIT-Actual has wrong TS id 100 (0x0064)}}}
+
+Then I checked the EIT packets and they confirmed that TSID as well as ONID were set to 100, while the channels on the transponder all used TSID 1:
+
+{{{47 40 12 11 00 50 F0 74 00 03 E5 60 F8 00 64 00 64 ...}}} 
+
+**Solution:**
+
+The above indicated that the services must be somehow all remapped to new TSID and ONID, since both of these parameters included in the EIT tables were incorrect. With TSDuck, only a small change in the command line was able accomplish this otherwise quite painful task:
+
+{{{tsp -I dektec -P tsrename -o 100 -t 100 -P eit -o eit.txt -O drop}}}
+
+The output now was much better:
+
+{{{
+Summary
+-------
+TS id:         100 (0x0064)
+Last UTC:      2017/11/17 09:59:55
+EITp/f actual: 77
+EITp/f other:  0
+EITs actual:   330
+EITs other:    0
+
+TS      Services  With EITp/f  With EITs  EPG days
+------  --------  -----------  ---------  --------
+Actual        16           12          9         7
+Other          0            0          0         0
+
+A/O  TS Id   Srv Id  Name               EITp/f  EITs  EPG days
+---  ------  ------  -----------------  ------  ----  --------
+Act  0x0064  0x0001                     Yes     Yes          7
+Act  0x0064  0x0002  Channel-1          Yes     Yes          7
+Act  0x0064  0x0003  Channel-2          Yes     Yes          7
+Act  0x0064  0x0004  Channel-3          Yes     Yes          7
+Act  0x0064  0x0005  Channel-4          Yes     Yes          7
+Act  0x0064  0x0006                     Yes     Yes          7
+Act  0x0064  0x0007                     Yes     No           0
+Act  0x0064  0x0008                     Yes     No           0
+Act  0x0064  0x0009  Channel-5          Yes     Yes          7
+Act  0x0064  0x000A                     Yes     Yes          7
+Act  0x0064  0x000B                     Yes     Yes          7
+Act  0x0064  0x0018  Channel-6	        No      No           0
+Act  0x0064  0x0019  Channel-7          No      No           0
+Act  0x0064  0x001B  Channel-8          No      No           0
+Act  0x0064  0x0021  Channel-9          No      No           0
+Act  0x0064  0x0321                     Yes     No           0
+}}}
+
+And the result was fantastic - by fooling the TV into accepting the fact that the TSID and ONID for the services were 100 now, all three TV sets started showing 7-day EPG when fed with a transport stream modified in this way!

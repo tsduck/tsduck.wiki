@@ -1,0 +1,171 @@
+The goal is to add 2 (or more) channels into a live transport stream and transmit the whole mux via DVB-T. In this example, the original transport stream is a constant rate ASI input from a Dektec DTA-140 interface, carrying couple of live channels. However, the source could be anything at a fixed bitrate with free space in the form of null packets.
+
+What's needed for this experiment:
+
+# TSDuck with input that contains at least 9 Mbps null packets
+# ffmpeg or similar transcoder
+# video file samples, in my case I used 2 MKV videos, one SD and one HD
+# Dektec DTA-111 modulator
+# a television set capable of receiving DVB-T
+
+Numbers 4 and 5 could be replaced by any desired TSDuck output and any transport stream player.
+
+**Step 1: prepare new files for muxing**
+
+I've taken 2 video samples and transcoded those using ffmpeg into transport stream files. This part is still quite experimental as it's not easy to produce a valid transport stream with ffmpeg that could be processes by any player. With one of the files, I wasn't able to produce 100% synchronized audio with video to play on TV. Although VLC player didn't seem to have any issue with the output, my Samsung, LG and Hisense TVs didn't play the new TV channel without audio stuttering and/or out-of-sync audio. The second (HD) video transcoded the same way could be played without any issues on any of the TVs. This makes me think that it might take lot of experimenting with ffmpeg to get it just right.
+
+Anyway, here are the commands used:
+
+{{{ffmpeg -i Channel1.mkv -r 25 -c:a ac3 -b:a 128k -c:v libx264 -b:v 3M -minrate 3M -maxrate 3M -bufsize 3M -vf scale=720x576 -mpegts_service_id 101 -mpegts_start_pid 0x100 -mpegts_pmt_start_pid 0x1000 -f mpegts -muxrate 4500000.0 channel1.ts}}}
+
+This command transcodes the first file (SD) into MPEG-TS format. The source is a single file for testing purposes, however you could concatenate multiple files in order to create one long file to be muxed into the final transport stream since there's no feature in TSDuck that would allow muxing a playlist.
+
+The second video file (HD) is transcoded using a similar command:
+
+{{{ffmpeg -i Channel2.mkv -r 25 -c:a ac3 -b:a 128k -c:v libx264 -b:v 3M -minrate 3M -maxrate 3M -bufsize 3M -vf scale=1280x720 -mpegts_service_id 201 -mpegts_start_pid 0x200 -mpegts_pmt_start_pid 0x1001 -f mpegts -muxrate 4500000.0 channel2.ts}}}
+
+In order to avoid as much processing labor as possible, it's important to build the second and any following MPEG-TS file with unique Service ID, PMT PID and stream PIDs as well.
+
+The muxrate option is necessary to ensure constant bitrate, which is needed in order to mux the files correctly with TSDuck. Feel free to play around with different codecs, muxrates and bitrates when transcoding with ffmpeg and please share your findings what combinations work for you. For me, the only muxrate that worked just OK with the SD input was the one shown in the first ffmpeg command. When I tried something else, like limiting the amount of bandwidth-wasting null packets, I got too much PCR jitter, resulting in unwatchable output on television sets (although OK in VLC). Transcoding the other (HD) file seemed to produce a stable PCR in most cases, therefore your results might vary a lot depending on the source as well.
+
+As a result, I now have 2 MPEG-TS files to be muxed. The total bitrate of the muxed content is  9 Mbps, so it's important to make sure the TSDuck input contains more than 9 Mbps of stuffing to be replaced with the new channels.
+
+File information as shown by TSDuck's tsanalyze:
+
+channel1.ts file:
+{{{
+===============================================================================
+|  SERVICES ANALYSIS REPORT                                                   |
+|=============================================================================|
+|  Global PID's                                                               |
+|  TS packets: 415,383, PID's: 3 (clear: 3, scrambled: 0)                     |
+|-----------------------------------------------------------------------------|
+|     PID  Usage                                     Access          Bitrate  |
+|   Total  Global PID's  ...............................  C    1,521,945 b/s  |
+|  0x0000  PAT  ........................................  C       15,165 b/s  |
+|  0x0011  SDT/BAT  ....................................  C        2,986 b/s  |
+|  0x1FFF  Stuffing  ...................................  C    1,503,794 b/s  |
+|=============================================================================|
+|  Service: 101 (0x0065), TS: 1 (0x0001), Original Netw: 1 (0x0001)           |
+|  Service name: Service01, provider: FFmpeg                                  |
+|  Service type: 0x01 (Digital television service)                            |
+|  TS packets: 812,797, PID's: 3 (clear: 3, scrambled: 0)                     |
+|  PMT PID: 4096 (0x1000), PCR PID: 256 (0x0100)                              |
+|-----------------------------------------------------------------------------|
+|     PID  Usage                                     Access          Bitrate  |
+|   Total  Digital television service  .................  C    2,978,054 b/s  |
+|  0x0100  AVC video (720x576, high profile, level 3.0,   C    2,831,305 b/s  |
+|  0x0101  ATSC AC-3 Audio (eng, AC-3, stereo (L,R), @48  C      131,583 b/s  |
+|  0x1000  PMT  ........................................  C       15,165 b/s  |
+|          (C=Clear, S=Scrambled, +=Shared)                                   |
+===============================================================================
+}}}
+
+channel2.ts file:
+{{{
+===============================================================================
+|  SERVICES ANALYSIS REPORT                                                   |
+|=============================================================================|
+|  Global PID's                                                               |
+|  TS packets: 417,311, PID's: 3 (clear: 3, scrambled: 0)                     |
+|-----------------------------------------------------------------------------|
+|     PID  Usage                                     Access          Bitrate  |
+|   Total  Global PID's  ...............................  C    1,505,570 b/s  |
+|  0x0000  PAT  ........................................  C       15,167 b/s  |
+|  0x0011  SDT/BAT  ....................................  C        2,987 b/s  |
+|  0x1FFF  Stuffing  ...................................  C    1,487,416 b/s  |
+|=============================================================================|
+|  Service: 201 (0x00C9), TS: 1 (0x0001), Original Netw: 1 (0x0001)           |
+|  Service name: Service01, provider: FFmpeg                       |
+|  Service type: 0x01 (Digital television service)                            |
+|  TS packets: 829,990, PID's: 3 (clear: 3, scrambled: 0)                     |
+|  PMT PID: 4097 (0x1001), PCR PID: 512 (0x0200)                              |
+|-----------------------------------------------------------------------------|
+|     PID  Usage                                     Access          Bitrate  |
+|   Total  Digital television service  .................  C    2,994,429 b/s  |
+|  0x0200  AVC video (1280x720, high profile, level 3.1,  C    2,847,675 b/s  |
+|  0x0201  ATSC AC-3 Audio (rus, AC-3, stereo (L,R), @48  C      131,586 b/s  |
+|  0x1001  PMT  ........................................  C       15,167 b/s  |
+|          (C=Clear, S=Scrambled, +=Shared)                                   |
+===============================================================================
+}}}
+
+**Step 2: muxing into a live source and modulating into DVB-T**
+
+In order for the TV to see the new channels, it's necessary to add those in the PAT and SDT tables manually, which means to first grab them, decompile them, edit the XML, compile and then inject into the stream again, replacing the original PIDs 0 and 17. The commands would look something like this:
+
+Grab tables:
+
+{{{
+tsp -I dektec -P tables --pid 0 --binary-output PAT.bin -O drop
+tsp -I dektec -P tables --pid 17 --binary-output SDT.bin -O drop
+}}}
+
+Decompile:
+
+{{{
+tstabcomp -d PAT.bin
+tstabcomp -d SDT.bin
+}}}
+
+This step produces 2 XML files - PAT.xml and SDT.xml. Open a text editor and add 2 new services. You will need to make sure you use the correct Service ID and PMT PID. In this example, you will be adding 2 lines in PAT.xml:
+
+{{{
+<service service_id="0x0065" program_map_PID="0x1000"/>
+<service service_id="0x00C9" program_map_PID="0x1001"/>
+}}}
+
+and you'll add 2 services into the SDT.xml tables:
+
+{{{
+    <service service_id="0x0065" EIT_schedule="false" EIT_present_following="true" CA_mode="false" running_status="running">
+      <service_descriptor service_type="0x01" service_provider_name="" service_name="Channel SD"/>
+    </service>
+    <service service_id="0x00C9" EIT_schedule="false" EIT_present_following="true" CA_mode="false" running_status="running">
+      <service_descriptor service_type="0x01" service_provider_name="" service_name="Channel HD"/>
+    </service>
+}}}
+
+In this step, the channels were given names - **Channel SD** and **Channel HD**.
+
+Then, it's time to compile the tables back to binary format:
+
+{{{
+tstabcomp -c PAT.xml
+tstabcomp -c SDT.xml
+}}}
+
+And the muxing can start:
+
+{{{
+tsp -v -m --bitrate 27709893 --buffer-size-mb 128 -I dektec -P regulate --bitrate 27709893 -P filter --negate -p 0 -s -P filter --negate -p 17 -s -P mux -b 4500000 channel1.ts -P filter --negate -p 0 -s -P filter --negate -p 17 -s -P mux -b 4500000 channel2.ts -P inject -p 0 -r PAT.bin -P inject -p 17 -r SDT.bin -P pcrverify -O dektec --device 0 --modulation DVB-T --frequency 226500000 --bandwidth 7 -g 1/32 -r 7/8
+}}}
+
+Notice the filters. That's because the MPEG-TS files produced in the 1st step, as well as the live input, all contain PAT and SDT PIDs which would be in a conflict so those must be removed and replaced - initially with stuffing and at the end with the newly generated PAT and SDT data.
+
+The produced output looks like this:
+
+{{{
+* inject: loaded 1 sections from SDT.bin repetition rate: unspecified
+* inject: loaded 1 sections from PAT.bin repetition rate: unspecified
+* regulate: minimum packet burst duration is 2,000,000 nano-seconds
+* dektec: using Dektec device 1, input channel 0 (DTA-140 port 1)
+* dektec: input bitrate is 27,709,893 b/s
+* dektec: using Dektec device 0, output channel 0 (DTA-111 port 1)
+* dektec: output fifo size: 16,777,216 bytes, max: 16,777,216 bytes
+* dektec: using DVB-T FEC 7/8, bandwidth 7-MHz, constellation 64-QAM, guard 1/32, transmission 8K
+* dektec: setting output carrier frequency to 226,500,000 Hz
+* dektec: initial output bitrate: 27,709,893 b/s
+* regulate: regulated at bitrate 27,709,893 b/s
+* mux: transport bitrate: 27,709,893 b/s, packet interval: 6
+* [MON] 2017/11/19 15:15, resource monitoring started
+* mux: transport bitrate: 27,709,893 b/s, packet interval: 6
+* pcrverify: PID 512 (0x0200), PCR jitter: 28,600 = 1,059 micro-seconds = 19 packets + 96 bytes + 7 bits
+* dektec: DTA-111 output FIFO load is 6,710,848 bytes, starting transmission
+}}}
+
+and on the TV, it looks like this:
+
+{{https://user-images.githubusercontent.com/20435164/32991533-afcea0ba-cd3d-11e7-91ad-052406a7ba9a.jpg|Channels}}
+
+The 2 new channels were scanned in, together with the original channels on the ASI input used in this test.

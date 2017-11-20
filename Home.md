@@ -23,7 +23,7 @@ Please keep those discussion threads organised and well formatted. Specifically,
 [GitHub markdown](https://guides.github.com/features/mastering-markdown/)
 to properly format commands and textual output from commands; the default proportional fonts are really a pain to read when analysing long command output.
 
-Let's agree on a formatting convention. Each time you want to add a comment, edit the article (click on _Edit_ on the upper-right corner) and add your contribution at end of the article. Please an horizontal rule to separate your contribution from the rest of the article, include your GitHub '`@`' reference and the date.
+Let's agree on a formatting convention. Each time you want to add a comment to a discussion thread, edit the corresponding Wiki page (click on _Edit_ on the upper-right corner) and add your contribution at end of the text. Please an horizontal rule to separate your contribution from the rest of the article, include your GitHub '`@`' reference and the date.
 
 Example markdown template:
 ~~~

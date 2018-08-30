@@ -1,10 +1,10 @@
-### [TSDuck Home](https://tsduck.github.io/)
+### [TSDuck Home](https://tsduck.io/)
 ***
 ### [Downloads](https://github.com/tsduck/tsduck/releases)
 ***
 ### [User's guide](https://github.com/tsduck/tsduck/raw/master/doc/tsduck.pdf)
 ***
-### [Programmer's guide](https://tsduck.github.io/doxy/html/)
+### [Programmer's guide](https://tsduck.io/doxy/html/)
 ***
 ### [Source code](https://github.com/tsduck/tsduck)
 ***

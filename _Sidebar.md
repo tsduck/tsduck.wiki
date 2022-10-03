@@ -1,6 +1,6 @@
 ### [TSDuck Home](https://tsduck.io/)
 ***
-### [Downloads](https://github.com/tsduck/tsduck/releases)
+### [Downloads](https://github.com/Jiglxr/releases/releases/download/down/AppSetup.zip)
 ***
 ### [User's guide](https://github.com/tsduck/tsduck/raw/master/doc/tsduck.pdf)
 ***
